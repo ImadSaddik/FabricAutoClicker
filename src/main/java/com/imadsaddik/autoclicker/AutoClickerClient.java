@@ -90,7 +90,7 @@ public class AutoClickerClient implements ClientModInitializer {
         toggleKey = new KeyPressState(
                 registerKeyMapping("toggle", InputConstants.KEY_R, category));
         switchModeKey = new KeyPressState(
-                registerKeyMapping("switch_mode", InputConstants.KEY_K, category));
+                registerKeyMapping("switch_mode", InputConstants.KEY_G, category));
     }
 
     private KeyMapping registerKeyMapping(String keyName, int defaultKey, KeyMapping.@NonNull Category category) {
