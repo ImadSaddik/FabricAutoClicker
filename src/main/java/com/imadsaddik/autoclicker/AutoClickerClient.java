@@ -3,12 +3,12 @@ package com.imadsaddik.autoclicker;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
@@ -17,7 +17,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,16 +39,16 @@ public class AutoClickerClient implements ClientModInitializer {
     }
 
     private void registerKeyBind() {
-        KeyMapping.Category category = new KeyMapping.Category(
+        KeyMapping.Category category = KeyMapping.Category.register(
             Identifier.fromNamespaceAndPath(MOD_ID, "main")
         );
         String toggleKeyName = "key." + MOD_ID + ".toggle";
 
-        toggleKeyMapping = KeyBindingHelper.registerKeyBinding(
+        toggleKeyMapping = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                 toggleKeyName,
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_R,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_R,
                 category
             )
         );
@@ -119,7 +118,7 @@ public class AutoClickerClient implements ClientModInitializer {
         }
     }
 
-    private void renderAutoClickerStatus(GuiGraphics guiGraphics) {
+    private void renderAutoClickerStatus(GuiGraphicsExtractor guiGraphics) {
         double currentTime = Util.getMillis();
         double timeDifference = currentTime - toggleKeyTime;
 
@@ -160,7 +159,7 @@ public class AutoClickerClient implements ClientModInitializer {
 
         String statusText = "Auto clicker: " + (isModEnabled ? "ON" : "OFF");
 
-        guiGraphics.drawString(client.font, statusText, textPositionX, textPositionY, color, true);
+        guiGraphics.text(client.font, statusText, textPositionX, textPositionY, color, true);
     }
 
     private boolean isLookingAtType(Minecraft client, HitResult.Type type) {
