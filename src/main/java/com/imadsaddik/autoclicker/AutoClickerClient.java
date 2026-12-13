@@ -1,6 +1,11 @@
 package com.imadsaddik.autoclicker;
 
 import com.mojang.blaze3d.platform.InputConstants;
+
+import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -17,41 +22,84 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class AutoClickerClient implements ClientModInitializer {
     public static final String MOD_ID = "auto_clicker";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    private static KeyMapping toggleKeyMapping;
+    private KeyPressState toggleKey;
+    private KeyPressState switchModeKey;
     private double toggleKeyTime = 0.0;
     private boolean isModEnabled = false;
-    private boolean wasToggleKeyDown = false;
+    private AutoClickerMode currentMode = AutoClickerMode.SMART;
+
+    private enum AutoClickerMode {
+        SMART("Smart", true, true),
+        ATTACK_ONLY("Attack only", false, true),
+        MINE_ONLY("Mine only", true, false);
+
+        private final String label;
+        private final boolean canMine;
+        private final boolean canAttack;
+
+        AutoClickerMode(String label, boolean canMine, boolean canAttack) {
+            this.label = label;
+            this.canMine = canMine;
+            this.canAttack = canAttack;
+        }
+
+        private AutoClickerMode next() {
+            AutoClickerMode[] modes = values();
+            return modes[(ordinal() + 1) % modes.length];
+        }
+    }
+
+    /**
+     * Tracks edge-triggered presses so holding a key does not repeatedly fire
+     * toggles.
+     */
+    private static final class KeyPressState {
+        private final KeyMapping keyMapping;
+        private boolean wasDown = false;
+
+        private KeyPressState(KeyMapping keyMapping) {
+            this.keyMapping = keyMapping;
+        }
+
+        private boolean justPressed() {
+            boolean isDown = keyMapping.isDown();
+            boolean pressed = isDown && !wasDown;
+            wasDown = isDown;
+            return pressed;
+        }
+    }
 
     @Override
     public void onInitializeClient() {
         LOGGER.info("Initializing the " + MOD_ID + " mod");
 
-        registerKeyBind();
+        registerKeyBinds();
         registerEvents();
         registerHudOverlay();
     }
 
-    private void registerKeyBind() {
+    private void registerKeyBinds() {
         KeyMapping.Category category = KeyMapping.Category.register(
-            Identifier.fromNamespaceAndPath(MOD_ID, "main")
-        );
-        String toggleKeyName = "key." + MOD_ID + ".toggle";
+                Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 
-        toggleKeyMapping = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping(
-                toggleKeyName,
-                InputConstants.Type.KEYBOARD,
-                InputConstants.KEY_R,
-                category
-            )
-        );
+        toggleKey = new KeyPressState(
+                registerKeyMapping("toggle", InputConstants.KEY_R, category));
+        switchModeKey = new KeyPressState(
+                registerKeyMapping("switch_mode", InputConstants.KEY_K, category));
+    }
+
+    private KeyMapping registerKeyMapping(String keyName, int defaultKey, KeyMapping.@NonNull Category category) {
+        return KeyMappingHelper.registerKeyMapping(
+                new KeyMapping(
+                        "key." + MOD_ID + "." + keyName,
+                        InputConstants.Type.KEYBOARD,
+                        defaultKey,
+                        category));
     }
 
     private void registerEvents() {
@@ -67,18 +115,16 @@ public class AutoClickerClient implements ClientModInitializer {
 
     private void registerHudOverlay() {
         HudElementRegistry.addLast(
-            Identifier.fromNamespaceAndPath(MOD_ID, "status_overlay"),
-            (guiGraphics, deltaTracker) -> renderAutoClickerStatus(guiGraphics)
-        );
+                Identifier.fromNamespaceAndPath(MOD_ID, "status_overlay"),
+                (guiGraphics, deltaTracker) -> renderAutoClickerStatus(guiGraphics));
     }
 
     private void handleKeyPress(Minecraft client) {
-        LocalPlayer player = client.player;
-        if (player == null) return;
+        if (client.player == null) {
+            return;
+        }
 
-        boolean isToggleKeyDown = toggleKeyMapping.isDown();
-
-        if (isToggleKeyDown && !wasToggleKeyDown) {
+        if (toggleKey.justPressed()) {
             isModEnabled = !isModEnabled;
             toggleKeyTime = Util.getMillis();
 
@@ -87,7 +133,11 @@ public class AutoClickerClient implements ClientModInitializer {
             }
         }
 
-        wasToggleKeyDown = isToggleKeyDown;
+        if (switchModeKey.justPressed()) {
+            currentMode = currentMode.next();
+            toggleKeyTime = Util.getMillis();
+            client.options.keyAttack.setDown(false);
+        }
     }
 
     private void handleAutoClicker(Minecraft client) {
@@ -98,22 +148,25 @@ public class AutoClickerClient implements ClientModInitializer {
             return;
         }
 
-        if (isLookingAtType(client, HitResult.Type.BLOCK)) {
+        if (currentMode.canMine && isLookingAtType(client, HitResult.Type.BLOCK)) {
             client.options.keyAttack.setDown(true);
-        } else if (isLookingAtType(client, HitResult.Type.MISS)) {
-            client.options.keyAttack.setDown(false);
-        } else if (isLookingAtType(client, HitResult.Type.ENTITY)) {
+            return;
+        }
+
+        // Release held mining input when not actively mining (e.g. targeting an entity
+        // or air).
+        client.options.keyAttack.setDown(false);
+
+        if (currentMode.canAttack && isLookingAtType(client, HitResult.Type.ENTITY)) {
             EntityHitResult entityHitResult = (EntityHitResult) client.hitResult;
             if (entityHitResult == null) {
                 return;
             }
 
             Entity targetEntity = entityHitResult.getEntity();
-            if (targetEntity instanceof LivingEntity) {
-                if (player.getAttackStrengthScale(0.0F) >= 1.0F) {
-                    InputConstants.Key attackKey = client.options.keyAttack.getDefaultKey();
-                    KeyMapping.click(attackKey);
-                }
+            if (targetEntity instanceof LivingEntity && player.getAttackStrengthScale(0.0F) >= 1.0F) {
+                InputConstants.Key attackKey = KeyMappingHelper.getBoundKeyOf(client.options.keyAttack);
+                KeyMapping.click(attackKey);
             }
         }
     }
@@ -157,7 +210,9 @@ public class AutoClickerClient implements ClientModInitializer {
         int baseColor = isModEnabled ? greenColor : redColor;
         int color = (alpha << 24) | baseColor;
 
-        String statusText = "Auto clicker: " + (isModEnabled ? "ON" : "OFF");
+        String statusText = "Auto clicker: "
+                + (isModEnabled ? "ON" : "OFF")
+                + " (" + currentMode.label + ")";
 
         guiGraphics.text(client.font, statusText, textPositionX, textPositionY, color, true);
     }
