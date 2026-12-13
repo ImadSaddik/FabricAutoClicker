@@ -1,9 +1,9 @@
 # Fabric auto clicker
 
 [![build](https://github.com/ImadSaddik/FabricAutoClicker/actions/workflows/build.yml/badge.svg)](https://github.com/ImadSaddik/FabricAutoClicker/actions/workflows/build.yml)
-[![Minecraft Version](https://img.shields.io/badge/Minecraft-1.21.11-62B451?logo=minecraft&logoColor=white)](https://www.minecraft.net/)
+[![Minecraft Version](https://img.shields.io/badge/Minecraft-26.3-62B451?logo=minecraft&logoColor=white)](https://www.minecraft.net/)
 [![Fabric Loader](https://img.shields.io/badge/Loader-Fabric-F8F1D1?logo=fabricloader&logoColor=3F3024)](https://fabricmc.net/)
-[![Java Version](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://www.oracle.com/java/technologies/downloads/#java21)
+[![Java Version](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)](https://www.oracle.com/java/technologies/downloads/#java25)
 [![GitHub license](https://img.shields.io/github/license/ImadSaddik/FabricAutoClicker)](https://github.com/ImadSaddik/FabricAutoClicker/blob/main/LICENSE)
 
 A smart, context-aware auto clicker mod for Minecraft built on the Fabric API.
@@ -43,7 +43,7 @@ You have two options to get the mod. You can download the compiled file or build
 This is the easiest way to install the mod for regular play.
 
 1. Download the latest `.jar` file from the [Releases](https://github.com/ImadSaddik/FabricAutoClicker/releases) page.
-2. Make sure you have the [Fabric Loader](https://fabricmc.net/use/installer/) installed for Minecraft 1.21.11.
+2. Make sure you have the [Fabric Loader](https://fabricmc.net/use/installer/) installed for Minecraft 26.3.
 3. Download the [Fabric API](https://modrinth.com/mod/fabric-api) mod.
 4. Place both the Fabric API `.jar` and the Auto clicker `.jar` into your Minecraft `mods` folder.
 5. Launch the game using the Fabric profile.
