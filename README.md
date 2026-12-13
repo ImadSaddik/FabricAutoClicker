@@ -20,13 +20,21 @@ The mod is designed to be simple and intuitive. Once installed, you can toggle i
 
 ### Toggle status
 
-You can enable or disable the auto clicker by pressing the **`R`** key. Once toggled, a clean, animated overlay will appear in the top-left corner of your screen to show you the current state.
+You can enable or disable the auto clicker by pressing the **`R`** key. Once toggled, a clean, animated overlay will appear in the top-left corner of your screen to show you the current state and active mode.
 
 ![Auto clicker status indicator](./images/state_indicator.png)
 
+### Switching modes
+
+You can cycle between modes by pressing the **`K`** key:
+
+- **Smart**: Attacks living mobs at full cooldown and continuously mines blocks (default).
+- **Attack only**: Only attacks living mobs and ignores blocks — ideal for AFK mob farms with tight chambers.
+- **Mine only**: Only mines blocks and ignores entities.
+
 ### Customizing keybinds
 
-If `R` conflicts with your existing controls, you can easily change it:
+If `R` or `K` conflicts with your existing controls, you can easily change them:
 
 1. Press `Esc` and go to **Options** > **Controls** > **Key Binds**.
 2. Go to the **Auto clicker** section.
