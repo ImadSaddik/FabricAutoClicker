@@ -26,7 +26,7 @@ You can enable or disable the auto clicker by pressing the **`R`** key. Once tog
 
 ### Switching modes
 
-You can cycle between modes by pressing the **`K`** key:
+You can cycle between modes by pressing the **`G`** key:
 
 - **Smart**: Attacks living mobs at full cooldown and continuously mines blocks (default).
 - **Attack only**: Only attacks living mobs and ignores blocks — ideal for AFK mob farms with tight chambers.
@@ -34,7 +34,7 @@ You can cycle between modes by pressing the **`K`** key:
 
 ### Customizing keybinds
 
-If `R` or `K` conflicts with your existing controls, you can easily change them:
+If `R` or `G` conflicts with your existing controls, you can easily change them:
 
 1. Press `Esc` and go to **Options** > **Controls** > **Key Binds**.
 2. Go to the **Auto clicker** section.
